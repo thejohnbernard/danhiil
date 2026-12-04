@@ -1,0 +1,786 @@
+name: hesam2026gh
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+# The workflow must be allowed to push the updated subscription back to
+# this repo. Without this, the push fails with 403 "Permission denied to
+# github-actions[bot]".
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install sing-box
+        run: |
+          curl -sL -o /tmp/sb.tgz https://github.com/SagerNet/sing-box/releases/download/v1.11.0/sing-box-1.11.0-linux-amd64.tar.gz
+          tar xzf /tmp/sb.tgz -C /tmp
+          sudo install -m 755 /tmp/sing-box-1.11.0-linux-amd64/sing-box /usr/local/bin/sing-box
+          sing-box version
+
+      - name: Collect configs
+        run: |
+          mkdir -p output
+          cat > fetch_sources.py <<'FSEOF'
+          #!/usr/bin/env python3
+          """Fetch the aggregator sources, decode plain/base64, merge + dedupe.
+
+          Each source is a public GitHub aggregator that itself harvests many
+          Telegram channels and repos. A source that fails (404, timeout, empty)
+          is skipped with a warning instead of breaking the run; if ALL fail,
+          exit non-zero so the run fails loudly instead of testing an empty file.
+          """
+          import base64
+          import sys
+          import urllib.request
+
+          SOURCES = [
+              # barry-far/V2ray-Config — the original source (plain text)
+              "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt",
+              # 0xradikal/Free-v2ray-Configs — biggest pool (plain text)
+              "https://raw.githubusercontent.com/0xradikal/Free-v2ray-Configs/main/all/configs.txt",
+              # mahdibland/ShadowsocksAggregator — SS/VMess/Trojan (plain text)
+              "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/sub/sub_merge.txt",
+              # Au1rxx/free-vpn-subscriptions — hourly verified (base64)
+              "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
+              # freefq/free (base64, small)
+              "https://raw.githubusercontent.com/freefq/free/master/v2",
+              # Pawdroid/Free-servers (base64, small)
+              "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub",
+              # awesome-vpn/awesome-vpn (base64, small)
+              "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/all",
+          ]
+
+
+          def fetch(url):
+              req = urllib.request.Request(
+                  url, headers={"User-Agent": "hesam2026gh-builder"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return r.read().decode("utf-8", "ignore")
+
+
+          def to_lines(body):
+              lines = [l.strip() for l in body.splitlines() if "://" in l]
+              if len(lines) < 10:
+                  # maybe the whole file is one base64 subscription blob
+                  try:
+                      dec = base64.b64decode(
+                          body.strip() + "=" * (-len(body.strip()) % 4)
+                      ).decode("utf-8", "ignore")
+                      l2 = [l.strip() for l in dec.splitlines() if "://" in l]
+                      if len(l2) > len(lines):
+                          return l2
+                  except Exception:
+                      pass
+              return lines
+
+
+          def main():
+              out = []
+              seen = set()
+              ok = 0
+              for url in SOURCES:
+                  try:
+                      lines = to_lines(fetch(url))
+                  except Exception as e:
+                      print("source FAILED, skipped:", url, e)
+                      continue
+                  if not lines:
+                      print("source EMPTY, skipped:", url)
+                      continue
+                  ok += 1
+                  new = 0
+                  for l in lines:
+                      if l not in seen:
+                          seen.add(l)
+                          out.append(l)
+                          new += 1
+                  print("source OK:", url, "links:", len(lines), "new:", new)
+              if not ok:
+                  print("ALL SOURCES FAILED")
+                  return 1
+              with open("raw.txt", "w", encoding="utf-8") as f:
+                  f.write("\n".join(out) + "\n")
+              print("merged raw.txt lines:", len(out))
+              return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          FSEOF
+          python3 fetch_sources.py
+          wc -l raw.txt
+
+      - name: Test nodes with real IP and location
+        run: |
+          cat > check_nodes.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Live-test V2Ray configs and keep only the ones whose REAL egress IP
+          geolocates to Europe or the Americas.
+
+          Pipeline:
+            1. Read a plain-text subscription file (one vless/vmess/trojan/ss link per
+               line). The file is merged from several public aggregators that each
+               harvest many Telegram channels and repos — barry-far/V2ray-Config,
+               0xradikal/Free-v2ray-Configs, mahdibland/ShadowsocksAggregator,
+               Au1rxx/free-vpn-subscriptions, freefq/free, Pawdroid/Free-servers and
+               awesome-vpn/awesome-vpn — so the pool is far wider than any single
+               source. (GitHub's own code search cannot sweep every repo: it needs a
+               token, allows 10 searches a minute and caps at 1000 results.)
+            2. Pre-filter by a location hint in the config name (flag emoji or country
+               word). This only narrows the candidates; the country is decided by the
+               real test, never by the name.
+            2b. Drop insecure configs at collection: TLS that skips certificate
+               verification (allowInsecure / insecure / skip-cert-verify), VLESS /
+               VMess with no TLS at all (plaintext), and Shadowsocks with a
+               non-AEAD cipher (rc4-md5, *-cfb, ...). Reality is kept: it is the
+               most secure transport here.
+            3. For each candidate (rotating sample, capped per run): run the config
+               through sing-box as a local SOCKS proxy and fetch a plain-text IP
+               service through it. The IP returned is the node's REAL egress IP.
+            4. Batch-geolocate all collected egress IPs with ip-api.com and keep only
+               the nodes whose real country is in the allowed set.
+            5. Rename each kept node to "CC | egress-IP | original-name |
+               https://t.me/danhiil" (any other Telegram channel / user address in
+               the original name is stripped first) and write the surviving links
+               to the output file (plain text, one per line).
+
+          Protocols handled: vless, vmess, trojan, ss (plain / base64 userinfo).
+          hysteria2 / hy2 / tuic are skipped (different test path).
+          """
+          import argparse
+          import base64
+          import json
+          import os
+          import random
+          import re
+          import socket
+          import subprocess
+          import sys
+          import tempfile
+          import threading
+          import time
+          import urllib.parse
+          import urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+
+          # ---------------------------------------------------------------- countries
+          EU = {
+              "DE", "FR", "NL", "FI", "SE", "NO", "DK", "PL", "IT", "ES", "CH", "AT",
+              "BE", "IE", "PT", "CZ", "SK", "HU", "GR", "HR", "SI", "RO", "BG", "EE",
+              "LV", "LT", "LU", "MT", "IS", "GB", "UA", "RS", "AL", "BA", "ME", "MK",
+              "MD", "TR",
+          }
+          AMERICAS = {
+              "US", "CA", "MX", "BR", "AR", "CL", "CO", "PE", "VE", "EC", "UY", "PY",
+              "BO", "CR", "PA", "DO", "PR", "GT", "HN", "SV", "NI", "JM", "TT", "CU",
+              "BS", "BZ", "GY", "SR", "HT",
+          }
+          ALLOWED = EU | AMERICAS
+
+          WORDS = {
+              "germany": "DE", "france": "FR", "netherlands": "NL", "holland": "NL",
+              "finland": "FI", "sweden": "SE", "norway": "NO", "denmark": "DK",
+              "poland": "PL", "italy": "IT", "spain": "ES", "switzerland": "CH",
+              "austria": "AT", "belgium": "BE", "ireland": "IE", "portugal": "PT",
+              "czech": "CZ", "greece": "GR", "croatia": "HR", "romania": "RO",
+              "bulgaria": "BG", "estonia": "EE", "latvia": "LV", "lithuania": "LT",
+              "kingdom": "GB", "england": "GB", "london": "GB", "ukraine": "UA",
+              "turkey": "TR", "turkiye": "TR", "united states": "US", "usa": "US",
+              "america": "US", "canada": "CA", "mexico": "MX", "brazil": "BR",
+              "argentina": "AR", "chile": "CL", "colombia": "CO", "peru": "PE",
+              "venezuela": "VE", "ecuador": "EC", "uruguay": "UY", "paraguay": "PY",
+              "bolivia": "BO", "costa rica": "CR", "panama": "PA",
+          }
+
+          IP_SERVICES = [
+              "https://api.ipify.org",
+              "https://icanhazip.com",
+              "https://ifconfig.me/ip",
+              "https://ident.me",
+          ]
+          GEO_BATCH_URL = "http://ip-api.com/batch"
+
+
+          def flag_to_cc(text):
+              """Decode flag emojis (regional-indicator pairs) to ISO country codes."""
+              ris = [ord(c) - 0x1F1E6 for c in text if 0x1F1E6 <= ord(c) <= 0x1F1FF]
+              out = []
+              for i in range(0, len(ris) - 1, 2):
+                  out.append(chr(65 + ris[i]) + chr(65 + ris[i + 1]))
+              return out
+
+
+          def hint_countries(name):
+              """Countries hinted by the config name (flag emoji / country word /
+              standalone ISO token). Only a pre-filter hint, never the verdict."""
+              decoded = urllib.parse.unquote(name or "")
+              found = set(flag_to_cc(decoded))
+              low = decoded.lower()
+              for word, cc in WORDS.items():
+                  if word in low:
+                      found.add(cc)
+              for tok in re.findall(r"[A-Za-z]{2}", decoded):
+                  if tok.upper() in ALLOWED:
+                      # only accept a token when it stands alone, not inside a word
+                      if re.search(r"(?<![A-Za-z])" + re.escape(tok) + r"(?![A-Za-z])",
+                                   decoded):
+                          found.add(tok.upper())
+              return {c for c in found if c in ALLOWED}
+
+
+          def b64decode(data):
+              data = data.strip()
+              data += "=" * (-len(data) % 4)
+              return base64.urlsafe_b64decode(data)
+
+
+          def _truthy_insecure(value):
+              """True when a config value means 'skip TLS certificate verification'."""
+              if isinstance(value, bool):
+                  return value
+              if isinstance(value, (int, float)):
+                  return value == 1
+              return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
+          def _insecure_param(q, get):
+              """True when any of the insecure-TLS query params is truthy."""
+              return any(_truthy_insecure(get(k)) for k in
+                         ("allowInsecure", "insecure", "skip-cert-verify"))
+
+
+          # ---------------------------------------------------------------- parsing
+          def split_link(line):
+              """Return (scheme, body, name) for one subscription link."""
+              if "#" in line:
+                  main, name = line.split("#", 1)
+                  name = urllib.parse.unquote(name)
+              else:
+                  main, name = line, ""
+              scheme, _, body = main.partition("://")
+              return scheme.lower(), body, name
+
+
+          def parse_vless(body):
+              u = urllib.parse.urlparse("vless://" + body)
+              q = urllib.parse.parse_qs(u.query)
+              get = lambda k, d="": q.get(k, [d])[0]
+              return {
+                  "type": "vless",
+                  "uuid": urllib.parse.unquote(u.username or ""),
+                  "server": u.hostname or "",
+                  "port": u.port or 443,
+                  "flow": get("flow"),
+                  "security": get("security", "tls"),
+                  "sni": get("sni") or get("peer"),
+                  "host": get("host"),
+                  "path": get("path", "/"),
+                  "net": get("type", "tcp"),
+                  "fp": get("fp"),
+                  "alpn": get("alpn"),
+                  "pbk": get("pbk"),
+                  "sid": get("sid"),
+                  "allow_insecure": _insecure_param(q, get),
+              }
+
+
+          def parse_vmess(body):
+              raw = json.loads(b64decode(body).decode("utf-8", "ignore"))
+              return {
+                  "type": "vmess",
+                  "uuid": raw.get("id", ""),
+                  "server": raw.get("add", ""),
+                  "port": int(raw.get("port", 0) or 0),
+                  "aid": int(raw.get("aid", 0) or 0),
+                  "cipher": raw.get("scy", "auto") or "auto",
+                  "net": raw.get("net", "tcp"),
+                  "tls": raw.get("tls", ""),
+                  "sni": raw.get("sni", ""),
+                  "host": raw.get("host", ""),
+                  "path": raw.get("path", "/"),
+                  "fp": raw.get("fp", ""),
+                  "alpn": raw.get("alpn", ""),
+                  "allow_insecure": any(_truthy_insecure(raw.get(k)) for k in
+                                        ("insecure", "allowInsecure",
+                                         "skip-cert-verify")),
+              }
+
+
+          def parse_trojan(body):
+              u = urllib.parse.urlparse("trojan://" + body)
+              q = urllib.parse.parse_qs(u.query)
+              get = lambda k, d="": q.get(k, [d])[0]
+              return {
+                  "type": "trojan",
+                  "password": urllib.parse.unquote(u.username or ""),
+                  "server": u.hostname or "",
+                  "port": u.port or 443,
+                  "sni": get("sni") or get("peer"),
+                  "host": get("host"),
+                  "path": get("path", "/"),
+                  "net": get("type", "tcp"),
+                  "fp": get("fp"),
+                  "alpn": get("alpn"),
+                  "allow_insecure": _insecure_param(q, get),
+              }
+
+
+          def _maybe_b64_userinfo(text):
+              """If text is base64 of 'method:password', return the decoded form,
+              otherwise return text unchanged."""
+              if not re.fullmatch(r"[A-Za-z0-9+/=_-]+", text or ""):
+                  return text
+              try:
+                  dec = b64decode(text).decode("utf-8", "ignore")
+              except Exception:
+                  return text
+              if ":" in dec and re.fullmatch(r"[A-Za-z0-9._-]+", dec.split(":", 1)[0]):
+                  return dec
+              return text
+
+
+          def parse_ss(body):
+              # forms: ss://BASE64(method:password@host:port)#name
+              #        ss://BASE64(method:password)@host:port#name
+              #        ss://method:password@host:port#name
+              #        (plugin-based links are skipped)
+              # NOTE: the password itself may contain '/', so never split the
+              # userinfo part on '/' — only cut a path after host:port.
+              if "plugin=" in body:
+                  return None
+              main = body.split("?", 1)[0]
+              try:
+                  if "@" not in main:
+                      decoded = b64decode(main).decode("utf-8", "ignore")
+                      if "@" not in decoded:
+                          return None
+                      userinfo, _, hostport = decoded.rpartition("@")
+                  else:
+                      pre, _, post = main.rpartition("@")
+                      post = post.split("/", 1)[0]  # path after host:port only
+                      main = pre + "@" + post
+                      raw_user, _, hostport = main.rpartition("@")
+                      userinfo = _maybe_b64_userinfo(raw_user)
+                  method, _, password = userinfo.partition(":")
+                  host, _, port = hostport.rpartition(":")
+                  host = host.strip("[]")
+                  if not method or not host or not port:
+                      return None
+                  return {
+                      "type": "ss", "method": method, "password": password,
+                      "server": host, "port": int(port),
+                  }
+              except Exception:
+                  return None
+
+
+          PARSERS = {"vless": parse_vless, "vmess": parse_vmess,
+                     "trojan": parse_trojan, "ss": parse_ss}
+
+
+          def parse_link(line):
+              try:
+                  scheme, body, name = split_link(line.strip())
+                  fn = PARSERS.get(scheme)
+                  if not fn:
+                      return None
+                  node = fn(body)
+                  if not node or not node.get("server") or not node.get("port"):
+                      return None
+                  node["line"] = line.strip()
+                  node["name"] = name
+                  node["scheme"] = scheme
+                  return node
+              except Exception:
+                  return None
+
+
+          # AEAD (authenticated-encryption) Shadowsocks methods only. Older stream
+          # ciphers (*-cfb, *-ctr) have no authentication, and rc4-md5 is broken.
+          SS_AEAD_METHODS = {
+              "aes-128-gcm", "aes-256-gcm",
+              "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305",
+              "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm",
+              "2022-blake3-chacha20-poly1305",
+          }
+
+
+          def drop_reason(node):
+              """Why this node must not go into the subscription, or None when it
+              is secure enough to keep. Security rules, applied at collection:
+                - TLS that skips certificate verification (allowInsecure) is out:
+                  clients flag it 'not secure' and any certificate is accepted.
+                - VLESS / VMess with no TLS at all is out: VLESS plaintext is
+                  fully readable, VMess without TLS has no transport layer.
+                  Reality counts as secure and is kept.
+                - Shadowsocks with a non-AEAD cipher (rc4-md5, *-cfb, ...) is out:
+                  no authentication, and rc4-md5 is broken outright."""
+              t = node.get("type")
+              if t == "vless":
+                  if node.get("allow_insecure") and \
+                          (node.get("security") or "tls") == "tls":
+                      return "insecure-tls"
+                  if (node.get("security") or "tls") == "none":
+                      return "plaintext"
+                  return None
+              if t == "vmess":
+                  if node.get("allow_insecure") and node.get("tls") == "tls":
+                      return "insecure-tls"
+                  if node.get("tls") != "tls":
+                      return "plaintext"
+                  return None
+              if t == "trojan":
+                  if node.get("allow_insecure"):
+                      return "insecure-tls"
+                  return None
+              if t == "ss":
+                  if (node.get("method") or "").lower() not in SS_AEAD_METHODS:
+                      return "weak-cipher"
+                  return None
+              return None
+
+
+          def node_identity(node):
+              """Identity of a node for dedupe: the same server + credentials,
+              even when two sources list it under different names."""
+              t = node.get("type")
+              if t == "ss":
+                  return (t, node.get("server"), node.get("port"),
+                          node.get("method"), node.get("password"))
+              if t in ("vless", "vmess"):
+                  return (t, node.get("server"), node.get("port"),
+                          node.get("uuid"))
+              if t == "trojan":
+                  return (t, node.get("server"), node.get("port"),
+                          node.get("password"))
+              return (t, node.get("server"), node.get("port"),
+                      node.get("line"))
+
+
+          # ------------------------------------------------------- sing-box outbound
+          def tls_block(node, default_sni):
+              sec = node.get("security", "tls")
+              if node.get("type") == "vmess":
+                  sec = "tls" if node.get("tls") == "tls" else "none"
+              if sec == "none":
+                  return {"enabled": False}
+              tls = {"enabled": True,
+                     "server_name": node.get("sni") or default_sni or node["server"]}
+              if node.get("alpn"):
+                  tls["alpn"] = [a.strip() for a in node["alpn"].split(",") if a.strip()]
+              if node.get("fp"):
+                  tls["utls"] = {"enabled": True, "fingerprint": node["fp"]}
+              if node.get("allow_insecure"):
+                  tls["insecure"] = True
+              if sec == "reality":
+                  # sing-box refuses a Reality client without uTLS; default to chrome
+                  # when the link carries no fingerprint.
+                  tls.setdefault("utls", {"enabled": True, "fingerprint": "chrome"})
+                  tls["reality"] = {
+                      "enabled": True,
+                      "public_key": node.get("pbk", ""),
+                      "short_id": node.get("sid", ""),
+                  }
+              return tls
+
+
+          def transport_block(node):
+              """sing-box transport. Plain TCP has NO transport key in sing-box
+              (it is the default); emitting {"type": "tcp"} is a config error."""
+              net = (node.get("net") or "tcp").lower()
+              if net == "ws":
+                  headers = {}
+                  if node.get("host"):
+                      headers["Host"] = node["host"]
+                  return {"type": "ws", "path": node.get("path") or "/",
+                          "headers": headers}
+              if net == "grpc":
+                  return {"type": "grpc",
+                          "service_name": (node.get("path") or "").lstrip("/")}
+              # xhttp (SplitHTTP): sing-box 1.11/1.12 expose no xhttp outbound
+              # transport, so fall through to raw TCP — such nodes simply fail the
+              # live test and are dropped, instead of breaking the config.
+              if net in ("httpupgrade", "http"):
+                  return {"type": "httpupgrade",
+                          "path": node.get("path") or "/",
+                          "host": node.get("host") or ""}
+              return None  # raw TCP: omit the transport key entirely
+
+
+          def outbound_json(node):
+              t = node["type"]
+              transport = transport_block(node)
+
+              def with_transport(ob):
+                  if transport is not None:
+                      ob["transport"] = transport
+                  return ob
+
+              if t == "vless":
+                  ob = {"type": "vless", "tag": "node", "server": node["server"],
+                        "server_port": node["port"], "uuid": node["uuid"],
+                        "tls": tls_block(node, node.get("sni"))}
+                  if node.get("flow"):
+                      ob["flow"] = node["flow"]
+                  return with_transport(ob)
+              if t == "vmess":
+                  return with_transport(
+                      {"type": "vmess", "tag": "node", "server": node["server"],
+                       "server_port": node["port"], "uuid": node["uuid"],
+                       "security": node.get("cipher") or "auto",
+                       "alter_id": node.get("aid") or 0,
+                       "tls": tls_block(node, node.get("sni"))})
+              if t == "trojan":
+                  return with_transport(
+                      {"type": "trojan", "tag": "node", "server": node["server"],
+                       "server_port": node["port"], "password": node["password"],
+                       "tls": tls_block(node, node.get("sni"))})
+              if t == "ss":
+                  return {"type": "shadowsocks", "tag": "node",
+                          "server": node["server"], "server_port": node["port"],
+                          "method": node["method"], "password": node["password"]}
+              return None
+
+
+          # ---------------------------------------------------------------- testing
+          class PortPool:
+              def __init__(self, base=23000, count=800):
+                  self._ports = list(range(base, base + count))
+                  self._lock = threading.Lock()
+
+              def take(self):
+                  with self._lock:
+                      return self._ports.pop() if self._ports else None
+
+              def give(self, port):
+                  with self._lock:
+                      self._ports.append(port)
+
+
+          def test_node(node, sing_box, port_pool, timeout=8):
+              """Run the node through sing-box, fetch a plain-text IP service through
+              it and return the REAL egress IP, or None when the node is unusable."""
+              ob = outbound_json(node)
+              if ob is None:
+                  return None
+              port = port_pool.take()
+              if port is None:
+                  return None
+              cfg = {"log": {"level": "error"},
+                     "inbounds": [{"type": "socks", "tag": "socks-in",
+                                   "listen": "127.0.0.1", "listen_port": port}],
+                     "outbounds": [ob, {"type": "direct", "tag": "direct"}],
+                     "route": {"final": "node"}}
+              tmp = None
+              proc = None
+              try:
+                  fd, tmp = tempfile.mkstemp(suffix=".json")
+                  with os.fdopen(fd, "w") as f:
+                      json.dump(cfg, f)
+                  proc = subprocess.Popen(
+                      [sing_box, "run", "-c", tmp],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                  time.sleep(0.7)
+                  if proc.poll() is not None:
+                      return None  # sing-box refused the config / node
+                  url = IP_SERVICES[hash(node["line"]) % len(IP_SERVICES)]
+                  out = subprocess.run(
+                      ["curl", "-s", "--max-time", str(timeout), "--socks5",
+                       "127.0.0.1:%d" % port, url],
+                      capture_output=True, text=True, timeout=timeout + 5)
+                  ip = (out.stdout or "").strip().split("\n")[0].strip()
+                  if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", ip) or ":" in ip:
+                      return ip
+                  return None
+              except Exception:
+                  return None
+              finally:
+                  if proc is not None and proc.poll() is None:
+                      proc.terminate()
+                      try:
+                          proc.wait(timeout=3)
+                      except Exception:
+                          proc.kill()
+                  if tmp:
+                      try:
+                          os.unlink(tmp)
+                      except OSError:
+                          pass
+                  port_pool.give(port)
+
+
+          def geolocate_batch(ips):
+              """Map egress IPs to country codes via the free ip-api batch endpoint."""
+              result = {}
+              for i in range(0, len(ips), 100):
+                  chunk = ips[i:i + 100]
+                  payload = json.dumps(
+                      [{"query": ip, "fields": "status,countryCode,query"}
+                       for ip in chunk]).encode()
+                  req = urllib.request.Request(
+                      GEO_BATCH_URL, data=payload,
+                      headers={"Content-Type": "application/json"})
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          for row in json.loads(r.read().decode()):
+                              if row.get("status") == "success":
+                                  result[row["query"]] = row.get("countryCode", "")
+                  except Exception:
+                      pass
+                  time.sleep(1)
+              return result
+
+
+          def rename_line(line, cc, ip):
+              if "#" in line:
+                  main, name = line.split("#", 1)
+                  orig = urllib.parse.unquote(name)
+              else:
+                  main, orig = line, ""
+              # strip any Telegram channel / user references from the original name
+              orig = re.sub(r"https?://(?:t\.me|telegram\.me)/[A-Za-z0-9_]+", "", orig)
+              orig = re.sub(r"\bt\.me/[A-Za-z0-9_]+", "", orig)
+              orig = re.sub(r"@[A-Za-z0-9_]{3,}", "", orig)
+              orig = re.sub(r"\s+", " ", orig).strip()
+              # drop empty segments left behind (e.g. "US |  | fast" -> "US | fast")
+              orig = " | ".join(p.strip() for p in orig.split("|") if p.strip())[:60].strip(" |,-")
+              suffix = "https://t.me/danhiil"
+              if orig:
+                  new_name = "%s | %s | %s | %s" % (cc, ip, orig, suffix)
+              else:
+                  new_name = "%s | %s | %s" % (cc, ip, suffix)
+              return main + "#" + urllib.parse.quote(new_name, safe="")
+
+
+          def main():
+              ap = argparse.ArgumentParser()
+              ap.add_argument("--input", required=True)
+              ap.add_argument("--output", required=True)
+              ap.add_argument("--sing-box", default="sing-box")
+              ap.add_argument("--max-nodes", type=int, default=400)
+              ap.add_argument("--workers", type=int, default=15)
+              ap.add_argument("--timeout", type=int, default=8)
+              ap.add_argument("--dry-run", action="store_true",
+                              help="parse + pre-filter only, no live test")
+              args = ap.parse_args()
+
+              raw = open(args.input, encoding="utf-8", errors="ignore").read()
+              lines = [l for l in raw.splitlines()
+                       if "://" in l and not l.lstrip().startswith("#")]
+              parsed = []
+              unhinted = []
+              skipped = 0
+              dropped = {}
+              seen = set()
+              for line in lines:
+                  node = parse_link(line)
+                  if node is None:
+                      skipped += 1
+                      continue
+                  reason = drop_reason(node)
+                  if reason:
+                      dropped[reason] = dropped.get(reason, 0) + 1
+                      continue
+                  # the same server can come from several sources under different
+                  # names: test each node only once per run
+                  ident = node_identity(node)
+                  if ident in seen:
+                      continue
+                  seen.add(ident)
+                  if hint_countries(node["name"]):
+                      parsed.append(node)
+                  else:
+                      unhinted.append(node)
+              print("config lines: %d, parseable: %d, skipped: %d, "
+                    "dropped by security filter: %s, name-hint candidates: %d, "
+                    "no-hint candidates: %d"
+                    % (len(lines), len(lines) - skipped, skipped,
+                       dropped or "none", len(parsed), len(unhinted)))
+
+              # rotating sample so every 15-minute run covers a different slice.
+              # Most of the sample is name-hinted EU/US; a slice is reserved for
+              # nodes without a hint (some sources carry no country in the name)
+              # so they get tested too — the real geolocation decides.
+              slot = int(time.time() // 900)
+              rng = random.Random(slot)
+              rng.shuffle(parsed)
+              rng.shuffle(unhinted)
+              hinted_take = min(len(parsed), args.max_nodes * 3 // 4)
+              unhinted_take = min(len(unhinted), args.max_nodes - hinted_take)
+              candidates = parsed[:hinted_take] + unhinted[:unhinted_take]
+              rng.shuffle(candidates)
+              print("testing %d candidates (slot %d: %d hinted + %d no-hint)"
+                    % (len(candidates), slot, hinted_take, unhinted_take))
+
+              if args.dry_run:
+                  print("dry run: no live test")
+                  return 0
+
+              pool = PortPool()
+              egress = {}
+
+              def work(node):
+                  ip = test_node(node, args.sing_box, pool, args.timeout)
+                  return node, ip
+
+              with ThreadPoolExecutor(max_workers=args.workers) as ex:
+                  for node, ip in ex.map(work, candidates):
+                      if ip:
+                          egress[id(node)] = ip
+              print("nodes answering through a proxy: %d / %d"
+                    % (len(egress), len(candidates)))
+
+              ips = sorted(set(egress.values()))
+              geo = geolocate_batch(ips)
+              kept = []
+              by_country = {}
+              for node in candidates:
+                  ip = egress.get(id(node))
+                  if not ip:
+                      continue
+                  cc = geo.get(ip, "")
+                  if cc in ALLOWED:
+                      kept.append(rename_line(node["line"], cc, ip))
+                      by_country[cc] = by_country.get(cc, 0) + 1
+              print("kept (real location in EU/Americas): %d" % len(kept))
+              print("by country:", dict(sorted(by_country.items(),
+                                               key=lambda x: -x[1])))
+              with open(args.output, "w", encoding="utf-8") as f:
+                  f.write("\n".join(kept))
+                  if kept:
+                      f.write("\n")
+              return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          PYEOF
+          python3 check_nodes.py --input raw.txt --output tested.txt --sing-box sing-box --max-nodes 800 --workers 15 --timeout 8
+
+      - name: Encode subscription
+        run: |
+          if [ -s tested.txt ] && [ "$(wc -l < tested.txt)" -ge 10 ]; then
+            { printf '#profile-title: base64:QGhlc2FtMjAyNmdo\n'; cat tested.txt; } > hesam2026gh.plain
+            base64 -w0 hesam2026gh.plain > output/hesam2026gh.txt
+            rm hesam2026gh.plain
+            echo "kept $(wc -l < tested.txt) working nodes"
+          else
+            echo "too few working nodes - keeping previous subscription"
+          fi
+
+      - name: Commit and push
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add output/hesam2026gh.txt
+          git diff --cached --quiet || git commit -m "update hesam2026gh subscription"
+          git push
