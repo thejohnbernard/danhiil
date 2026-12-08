@@ -1,4 +1,4 @@
-name: hesam2026gh
+name: danhiil
 
 on:
   schedule:
@@ -62,7 +62,7 @@ jobs:
 
           def fetch(url):
               req = urllib.request.Request(
-                  url, headers={"User-Agent": "hesam2026gh-builder"})
+                  url, headers={"User-Agent": "danhiil-builder"})
               with urllib.request.urlopen(req, timeout=60) as r:
                   return r.read().decode("utf-8", "ignore")
 
@@ -769,9 +769,9 @@ jobs:
       - name: Encode subscription
         run: |
           if [ -s tested.txt ] && [ "$(wc -l < tested.txt)" -ge 10 ]; then
-            { printf '#profile-title: base64:QGhlc2FtMjAyNmdo\n'; cat tested.txt; } > hesam2026gh.plain
-            base64 -w0 hesam2026gh.plain > output/hesam2026gh.txt
-            rm hesam2026gh.plain
+            { printf '#profile-title: base64:QGRhbmhpaWw=\n'; cat tested.txt; } > danhiil.plain
+            base64 -w0 danhiil.plain > output/danhiil.txt
+            rm danhiil.plain
             echo "kept $(wc -l < tested.txt) working nodes"
           else
             echo "too few working nodes - keeping previous subscription"
@@ -781,6 +781,6 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email actions@github.com
-          git add output/hesam2026gh.txt
-          git diff --cached --quiet || git commit -m "update hesam2026gh subscription"
+          git add output/danhiil.txt
+          git diff --cached --quiet || git commit -m "update danhiil subscription"
           git push
