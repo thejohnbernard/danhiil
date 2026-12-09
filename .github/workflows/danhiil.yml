@@ -184,7 +184,7 @@ jobs:
               "BO", "CR", "PA", "DO", "PR", "GT", "HN", "SV", "NI", "JM", "TT", "CU",
               "BS", "BZ", "GY", "SR", "HT",
           }
-          BLOCKED = {"CN", "IR", "KP", "VE", "RU", "BY", "SY", "AF", "MM", "CU", "NI", "SD", "YE", "SO", "ML", "BF"}  # whole world allowed except these
+          BLOCKED = {"CN", "IR", "KP", "VE", "RU", "BY", "SY", "AF", "MM", "CU", "NI", "SD", "YE", "SO", "ML", "BF", "IQ", "PK", "LY", "LB", "HT", "NE"}  # whole world allowed except these
 
           WORDS = {
               "germany": "DE", "france": "FR", "netherlands": "NL", "holland": "NL",
