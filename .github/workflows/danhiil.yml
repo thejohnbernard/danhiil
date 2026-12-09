@@ -33,42 +33,42 @@ jobs:
           #!/usr/bin/env python3
           """Fetch the aggregator sources, decode plain/base64, merge + dedupe.
 
-          Each source is a public GitHub aggregator that itself harvests many
-          Telegram channels and repos. A source that fails (404, timeout, empty)
+          Each source is a public GitHub aggregator or Telegram channel preview
+          that harvests many channels and repos. A source that fails (404, timeout, empty)
           is skipped with a warning instead of breaking the run; if ALL fail,
           exit non-zero so the run fails loudly instead of testing an empty file.
           """
           import base64
           import sys
-          import urllib.request
+          import html, re, urllib.request
 
           SOURCES = [
               # barry-far/V2ray-Config — the original source (plain text)
-              "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt",
+              "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt", "https://raw.githubusercontent.com/nyeinkokoaung404/V2ray-Configs/main/All_Configs_Sub.txt", "https://raw.githubusercontent.com/miladtahanian/V2RayCFGDumper/main/sub.txt", "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/all_valid_proxies.txt", "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt", "https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/main/configs/proxy_configs.txt",
               # 0xradikal/Free-v2ray-Configs — biggest pool (plain text)
-              "https://raw.githubusercontent.com/0xradikal/Free-v2ray-Configs/main/all/configs.txt",
+              "https://raw.githubusercontent.com/0xradikal/Free-v2ray-Configs/main/all/configs.txt", "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt", "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/all_configs.txt", "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt", "https://raw.githubusercontent.com/itsyebekhe/PSG/main/config.txt", "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub",
               # mahdibland/ShadowsocksAggregator — SS/VMess/Trojan (plain text)
-              "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/sub/sub_merge.txt",
+              "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/sub/sub_merge.txt", "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity", "https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt", "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/all_sub.txt", "https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/splitted/mixed", "https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/mix.txt",
               # Au1rxx/free-vpn-subscriptions — hourly verified (base64)
-              "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
+              "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt", "https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/mix.txt", "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt", "https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub", "https://raw.githubusercontent.com/v2raynnodes/v2rayfree/main/v2ray.txt", "https://raw.githubusercontent.com/iboxz/free-v2ray-collector/main/main/mix",
               # freefq/free (base64, small)
-              "https://raw.githubusercontent.com/freefq/free/master/v2",
+              "https://raw.githubusercontent.com/freefq/free/master/v2", "https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/a11", "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector_Py/main/sub/Mix/mix.txt", "https://raw.githubusercontent.com/liketolivefree/kobabi/main/sub_all.txt", "https://raw.githubusercontent.com/10ium/V2Hub3/main/merged_base64", "https://raw.githubusercontent.com/sinavm/SVM/main/subscriptions/xray/normal/mix",
               # Pawdroid/Free-servers (base64, small)
-              "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub",
+              "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub", "https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/conf-week.txt", "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/all.txt", "https://raw.githubusercontent.com/kasesm/Free-Config/main/all_raw.txt", "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/all.txt", "https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/all_servers.txt",
               # awesome-vpn/awesome-vpn (base64, small)
-              "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/all",
+              "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/all", "https://raw.githubusercontent.com/Alirewa/V2ray-Configs/main/config.txt", "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt", "https://raw.githubusercontent.com/youfoundamin/V2rayCollector/main/mixed_iran.txt", "https://raw.githubusercontent.com/Farid-Karimi/Config-Collector/main/mixed_iran.txt", "https://raw.githubusercontent.com/Stinsonysm/GO_V2rayCollector/main/mixed_iran.txt", "https://raw.githubusercontent.com/LalatinaHub/Mineral/master/result/nodes", "https://raw.githubusercontent.com/V2RayRoot/V2RayConfig/main/Config/vless.txt", "https://raw.githubusercontent.com/Kolandone/v2raycollector/main/vless.txt", "https://t.me/s/FreakConfig", "https://t.me/s/ConfigsHUB", "https://t.me/s/Outline_Vpn", "https://t.me/s/configV2rayNG", "https://t.me/s/v2RayChannel", "https://t.me/s/V2RAY_NEW", "https://t.me/s/v2rayngvpn", "https://t.me/s/V2ray_Alpha", "https://t.me/s/V2RAYROZ", "https://t.me/s/config_v2ray",
           ]
 
 
           def fetch(url):
               req = urllib.request.Request(
-                  url, headers={"User-Agent": "danhiil-builder"})
+                  url, headers={"User-Agent": "Mozilla/5.0 (compatible; danhiil-builder)"})
               with urllib.request.urlopen(req, timeout=60) as r:
                   return r.read().decode("utf-8", "ignore")
 
 
           def to_lines(body):
-              lines = [l.strip() for l in body.splitlines() if "://" in l]
+              lines = re.findall(r"(?:vmess|vless|trojan|ssr|ss|hysteria2|hy2|tuic)://[^\s<>\"']+", html.unescape(body)) if "<html" in body[:2000].lower() else [l.strip() for l in body.splitlines() if "://" in l]
               if len(lines) < 10:
                   # maybe the whole file is one base64 subscription blob
                   try:
@@ -124,7 +124,7 @@ jobs:
           cat > check_nodes.py <<'PYEOF'
           #!/usr/bin/env python3
           """Live-test V2Ray configs and keep only the ones whose REAL egress IP
-          geolocates to Europe or the Americas.
+          geolocates anywhere except a blocked country (BLOCKED).
 
           Pipeline:
             1. Read a plain-text subscription file (one vless/vmess/trojan/ss link per
@@ -147,7 +147,7 @@ jobs:
                through sing-box as a local SOCKS proxy and fetch a plain-text IP
                service through it. The IP returned is the node's REAL egress IP.
             4. Batch-geolocate all collected egress IPs with ip-api.com and keep only
-               the nodes whose real country is in the allowed set.
+               the nodes whose real country is not in BLOCKED.
             5. Rename each kept node to "CC | egress-IP | original-name |
                https://t.me/danhiil" (any other Telegram channel / user address in
                the original name is stripped first) and write the surviving links
@@ -169,7 +169,7 @@ jobs:
           import threading
           import time
           import urllib.parse
-          import urllib.request
+          import html, re, urllib.request
           from concurrent.futures import ThreadPoolExecutor
 
           # ---------------------------------------------------------------- countries
@@ -184,7 +184,7 @@ jobs:
               "BO", "CR", "PA", "DO", "PR", "GT", "HN", "SV", "NI", "JM", "TT", "CU",
               "BS", "BZ", "GY", "SR", "HT",
           }
-          ALLOWED = EU | AMERICAS
+          BLOCKED = {"CN", "IR", "KP", "VE", "RU", "BY", "SY", "AF", "MM", "CU", "NI", "SD", "YE", "SO", "ML", "BF"}  # whole world allowed except these
 
           WORDS = {
               "germany": "DE", "france": "FR", "netherlands": "NL", "holland": "NL",
@@ -229,12 +229,12 @@ jobs:
                   if word in low:
                       found.add(cc)
               for tok in re.findall(r"[A-Za-z]{2}", decoded):
-                  if tok.upper() in ALLOWED:
+                  if tok.upper() not in BLOCKED:
                       # only accept a token when it stands alone, not inside a word
                       if re.search(r"(?<![A-Za-z])" + re.escape(tok) + r"(?![A-Za-z])",
                                    decoded):
                           found.add(tok.upper())
-              return {c for c in found if c in ALLOWED}
+              return {c for c in found if c not in BLOCKED}
 
 
           def b64decode(data):
@@ -748,10 +748,10 @@ jobs:
                   if not ip:
                       continue
                   cc = geo.get(ip, "")
-                  if cc in ALLOWED:
+                  if cc and cc not in BLOCKED:
                       kept.append(rename_line(node["line"], cc, ip))
                       by_country[cc] = by_country.get(cc, 0) + 1
-              print("kept (real location in EU/Americas): %d" % len(kept))
+              print("kept (real location not blocked): %d" % len(kept))
               print("by country:", dict(sorted(by_country.items(),
                                                key=lambda x: -x[1])))
               with open(args.output, "w", encoding="utf-8") as f:
