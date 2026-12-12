@@ -1,130 +1,84 @@
 proxies:
-- name: JP | 158.101.158.101 | [OpenRay] 🌐XX-39 | https://t.me/danhiil
+- name: 'NL | 151.241.19.36 | 🇳🇱 Join+Telegram: 🇳🇱 | https://t.me/danhiil'
+  type: ss
+  server: 151.241.19.36
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: US | 165.231.193.58 | [OpenRay] 🇰🇿KZ-40 | https://t.me/danhiil
   type: vless
-  server: 104.21.6.186
+  server: 196.198.111.237
+  port: 8443
+  uuid: adef9c8a-7d40-45c6-86a5-83aa26990e25
+  udp: true
+  tls: true
+  servername: 6b128932-v4.cervantes.org.uk
+  flow: xtls-rprx-vision
+- name: NL | 147.45.50.220 | [OpenRay] 🇮🇱IL-1 | https://t.me/danhiil
+  type: vless
+  server: 79.182.70.232
+  port: 443
+  uuid: cda0862a-0f87-4be9-8ed8-1d0c9e382839
+  udp: true
+  tls: true
+  servername: 5d0319t.nl7.h1clayd.click
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: l-GzBDuNuhnjxoRlZqKvT7jAt_sbVAxhGFsAttO5kXs
+    short-id: 361d0dd59c70516f
+- name: JP | 139.162.91.137 | [OpenRay] 🇯🇵JP-10 | https://t.me/danhiil
+  type: vless
+  server: 139.162.91.137
+  port: 443
+  uuid: 5e6575a1-459c-4077-ac3d-92dea966ad7c
+  udp: true
+  tls: true
+  servername: itunes.apple.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: 4LfX16VwHkHQzoZ04o2VnO85N1o_Y8OcoJwfYdfaIGw
+    short-id: 0c0c806b
+  network: ws
+  ws-opts:
+    path: /ws
+- name: JP | 158.101.158.101 | [OpenRay] 🌐XX-966 | https://t.me/danhiil
+  type: vless
+  server: 104.21.70.228
   port: 443
   uuid: 4e4f1f70-5e56-4a76-bb9d-db087f4690c4
   udp: true
   tls: true
   servername: jp3.yohototo.top
-  client-fingerprint: chrome
+  client-fingerprint: firefox
   network: ws
   ws-opts:
     path: /tyxyws
     headers:
       Host: jp3.yohototo.top
-- name: DE | 57.129.113.16 | 🇹🇷 AZARBAYJB1 | https://t.me/danhiil
+- name: GB | 38.114.120.221 | v2ray_configs_pools | https://t.me/danhiil
   type: ss
-  server: 57.129.113.16
-  port: 8388
-  cipher: chacha20-ietf-poly1305
-  password: NcAXc0UZI6yQJE1p8QmOv8
-  udp: true
-- name: DE | 163.123.193.7 | ProxyRift 1133 | https://t.me/danhiil
-  type: ss
-  server: 13.36.244.180
-  port: 443
-  cipher: 2022-blake3-chacha20-poly1305
-  password: +Swuws7mvR4pbA6jXQMD2jNPg0A9xX/Ozu+aHYTMdvg=
-  udp: true
-- name: US | 185.215.132.134 | 🇺🇸242400 | ⚡️Telegram = | https://t.me/danhiil
-  type: ss
-  server: 185.215.132.9
+  server: 38.114.120.221
   port: 19999
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   udp: true
-- name: ES | 194.87.23.13 | ES 🇪🇸 | 9DB7CC | https://t.me/danhiil
-  type: ss
-  server: 194.87.23.13
-  port: 8388
-  cipher: aes-256-gcm
-  password: F5nlhAUViBoxeX43
-  udp: true
-- name: TR | 38.17.65.235 | [OpenRay] 🇻🇪VE-8 | https://t.me/danhiil
+- name: SG | 163.128.99.186 | https://t.me/danhiil
   type: vless
-  server: 38.17.64.196
+  server: 163.128.99.186
   port: 443
-  uuid: 45e66283-51ea-4184-8104-bef27b73b989
+  uuid: 08e8f802-15b1-4874-8ed5-724a869a359e
   udp: true
   tls: true
-  servername: 6eceedt.tr2.safetunn.shop
-  client-fingerprint: firefox
+  servername: www.apple.com
+  client-fingerprint: chrome
   reality-opts:
-    public-key: oRR27NrdJGzUePePlioVeOrSjROlwzTDIqORVGZm4jY
-    short-id: 35743ad235e9b7aa
+    public-key: PoU5h5MDdFiwPAjLSl0CkT4IKS_-UzfiAajXTerGv00
+    short-id: 52cec7b7cc6880ad
   flow: xtls-rprx-vision
-  packet-encoding: xudp
-- name: CH | 208.69.78.249 | CH 🇨🇭 | 7CA135 | https://t.me/danhiil
-  type: ss
-  server: leviko-ch6289.shopingggg.ir
-  port: 443
-  cipher: chacha20-ietf-poly1305
-  password: ncIkubmoDGslAA
-  udp: true
-- name: US | 193.151.160.141 | 🇺🇸US-193.151.160.18-0184 | https://t.me/danhiil
-  type: ss
-  server: 193.151.160.18
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: DE | 163.123.193.7 | 🇮🇪 💥Config_jo-70 | https://t.me/danhiil
-  type: ss
-  server: 34.244.187.159
-  port: 443
-  cipher: 2022-blake3-chacha20-poly1305
-  password: 0F8GhH/jD27Oi+faV0xw4cNcv7VVSaXr5ZWdUxEePhE=
-  udp: true
-- name: JP | 8.216.9.190 | JP 🇯🇵 | 2EC390 | https://t.me/danhiil
-  type: ss
-  server: 8.216.9.190
-  port: 5555
-  cipher: aes-256-gcm
-  password: '123456'
-  udp: true
-- name: US | 38.121.43.102 | [OpenRay] 🇺🇸US-385 | https://t.me/danhiil
-  type: vless
-  server: 38.121.43.102
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  flow: xtls-rprx-vision
-- name: NL | 193.29.139.221 | https://t.me/danhiil
-  type: ss
-  server: 82.38.31.162
-  port: 443
-  cipher: chacha20-ietf-poly1305
-  password: oZIoA69Q8yhcQV8ka3Pa3A
-  udp: true
-- name: US | 15.204.246.132 | برای اتصال دائمی جوین شو🫟 TelegramID ⌲Express_freevpn
-    🪩 | https://t.me/danhiil
-  type: ss
-  server: 15.204.246.132
-  port: 7307
-  cipher: aes-256-gcm
-  password: FoOiGlkAA9yPEGP
-  udp: true
-- name: NL | 79.182.55.37 | https://t.me/danhiil
-  type: vless
-  server: 196.242.10.27
-  port: 443
-  uuid: 2d6b68d0-8376-4338-8225-db1c8226a6eb
-  udp: true
-  tls: true
-  servername: 8d3887t.nl25.h1clayd.shop
-  reality-opts:
-    public-key: U7ImjCYEBT1tWOuNwz06qezlLVXsXDkcwVUKfIwV6BM
-    short-id: 3c32e1d148f1b29c
-- name: US 🇺🇸 | @Raydikalx | 6F0B17
+- name: 🇬🇧GB_4_@Surfboardv2ray
   type: vmess
-  server: 38.91.107.84
+  server: 142.202.51.42
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
@@ -132,6 +86,34 @@ proxies:
   udp: true
   tls: true
   servername: xmfhlpy.com
+- name: JP | 158.101.158.101 | [OpenRay] 🌐XX-1487 | https://t.me/danhiil
+  type: vless
+  server: 104.27.46.35
+  port: 443
+  uuid: 4e4f1f70-5e56-4a76-bb9d-db087f4690c4
+  udp: true
+  tls: true
+  servername: jp3.yohototo.top
+  client-fingerprint: ios
+  network: ws
+  ws-opts:
+    path: /tyxyws
+    headers:
+      Host: jp3.yohototo.top
+- name: US | 172.111.38.72 | تو کانال نتورلد نباشید قطع میشن | https://t.me/danhiil
+  type: ss
+  server: 172.111.38.72
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 'DE | 213.202.208.199 | 🇩🇪 Join+Telegram: 🇩🇪 | https://t.me/danhiil'
+  type: ss
+  server: 213.202.208.199
+  port: 7001
+  cipher: aes-256-gcm
+  password: RexnBgU7EV5ADxG
+  udp: true
 - name: JP | 8.216.8.185 | 🇯🇵04 | ⚡Telegram = t.me | https://t.me/danhiil
   type: ss
   server: 8.216.8.185
@@ -139,75 +121,110 @@ proxies:
   cipher: aes-256-gcm
   password: '123456'
   udp: true
-- name: DE | 163.123.193.8 | FR 🇫🇷 | 0913CA | https://t.me/danhiil
+- name: SG | 172.237.73.233 | SG 🇸🇬 | 8D82BD | https://t.me/danhiil
   type: ss
-  server: 13.38.75.169
+  server: sg.sth-outline.giize.com
+  port: 1081
+  cipher: chacha20-ietf-poly1305
+  password: vuguVfag2Zt5GjVeOGAp4A
+  udp: true
+- name: DE | 153.56.229.15 | [OpenRay] 🇨🇭CH-59 | https://t.me/danhiil
+  type: vless
+  server: 84.75.64.213
   port: 443
-  cipher: 2022-blake3-chacha20-poly1305
-  password: +Swuws7mvR4pbA6jXQMD2jNPg0A9xX/Ozu+aHYTMdvg=
+  uuid: 55bd4521-3f45-4749-9855-6f37d0140984
   udp: true
-- name: JP | 47.91.15.175 | 🇯🇵 | https://t.me/danhiil
+  tls: true
+  servername: 33999at.de22.hopnode.icu
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: HTvcrX7gBbvxwZ_0Ok-P8fB_3tYJI_AxdnLi6qzpW2Q
+    short-id: 217d9020b82aa769
+  flow: xtls-rprx-vision
+- name: US | 154.40.137.87 | [OpenRay] 🇺🇸US-848 | https://t.me/danhiil
+  type: vless
+  server: 154.40.137.87
+  port: 443
+  uuid: 48b0e993-c3a4-4f7e-a771-36c64095fb0e
+  udp: true
+  tls: true
+  servername: www.apple.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: 6f45-R8BVMbqU6BUjTTw-edUuD-Ec3IFVu9jlL-f-ng
+    short-id: 93923204863bd5bd
+  flow: xtls-rprx-vision
+- name: 'JP | 8.216.18.189 | Channel id: 🇯🇵 | https://t.me/danhiil'
   type: ss
-  server: 47.91.15.175
+  server: 8.216.18.189
   port: 5555
   cipher: aes-256-gcm
   password: '123456'
   udp: true
-- name: 'JP | 8.211.174.191 | Channel id: 🇯🇵 | https://t.me/danhiil'
+- name: NL | 193.29.139.137 | 13834 | https://t.me/danhiil
   type: ss
-  server: 8.211.174.191
-  port: 5555
-  cipher: aes-256-gcm
-  password: '123456'
+  server: 82.38.31.35
+  port: 8080
+  cipher: chacha20-ietf-poly1305
+  password: oZIoA69Q8yhcQV8ka3Pa3A
   udp: true
+- name: US | 186.244.245.117 | [OpenRay] 🌐XX-561 | https://t.me/danhiil
+  type: vless
+  server: clash.zehh.de5.net
+  port: 443
+  uuid: 753c69a3-c2c5-42fc-b212-d65be44eff11
+  udp: true
+  tls: true
+  servername: gateway.icloud.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: MTckR4GDlgw8BzqJQh5l5f9N_kUyc1RdkY4otPcmEV0
+    short-id: c5265be9bcd5c30c
+  flow: xtls-rprx-vision
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
-  - JP | 158.101.158.101 | [OpenRay] 🌐XX-39 | https://t.me/danhiil
-  - DE | 57.129.113.16 | 🇹🇷 AZARBAYJB1 | https://t.me/danhiil
-  - DE | 163.123.193.7 | ProxyRift 1133 | https://t.me/danhiil
-  - US | 185.215.132.134 | 🇺🇸242400 | ⚡️Telegram = | https://t.me/danhiil
-  - ES | 194.87.23.13 | ES 🇪🇸 | 9DB7CC | https://t.me/danhiil
-  - TR | 38.17.65.235 | [OpenRay] 🇻🇪VE-8 | https://t.me/danhiil
-  - CH | 208.69.78.249 | CH 🇨🇭 | 7CA135 | https://t.me/danhiil
-  - US | 193.151.160.141 | 🇺🇸US-193.151.160.18-0184 | https://t.me/danhiil
-  - DE | 163.123.193.7 | 🇮🇪 💥Config_jo-70 | https://t.me/danhiil
-  - JP | 8.216.9.190 | JP 🇯🇵 | 2EC390 | https://t.me/danhiil
-  - US | 38.121.43.102 | [OpenRay] 🇺🇸US-385 | https://t.me/danhiil
-  - NL | 193.29.139.221 | https://t.me/danhiil
-  - US | 15.204.246.132 | برای اتصال دائمی جوین شو🫟 TelegramID ⌲Express_freevpn 🪩
-    | https://t.me/danhiil
-  - NL | 79.182.55.37 | https://t.me/danhiil
-  - US 🇺🇸 | @Raydikalx | 6F0B17
+  - 'NL | 151.241.19.36 | 🇳🇱 Join+Telegram: 🇳🇱 | https://t.me/danhiil'
+  - US | 165.231.193.58 | [OpenRay] 🇰🇿KZ-40 | https://t.me/danhiil
+  - NL | 147.45.50.220 | [OpenRay] 🇮🇱IL-1 | https://t.me/danhiil
+  - JP | 139.162.91.137 | [OpenRay] 🇯🇵JP-10 | https://t.me/danhiil
+  - JP | 158.101.158.101 | [OpenRay] 🌐XX-966 | https://t.me/danhiil
+  - GB | 38.114.120.221 | v2ray_configs_pools | https://t.me/danhiil
+  - SG | 163.128.99.186 | https://t.me/danhiil
+  - 🇬🇧GB_4_@Surfboardv2ray
+  - JP | 158.101.158.101 | [OpenRay] 🌐XX-1487 | https://t.me/danhiil
+  - US | 172.111.38.72 | تو کانال نتورلد نباشید قطع میشن | https://t.me/danhiil
+  - 'DE | 213.202.208.199 | 🇩🇪 Join+Telegram: 🇩🇪 | https://t.me/danhiil'
   - JP | 8.216.8.185 | 🇯🇵04 | ⚡Telegram = t.me | https://t.me/danhiil
-  - DE | 163.123.193.8 | FR 🇫🇷 | 0913CA | https://t.me/danhiil
-  - JP | 47.91.15.175 | 🇯🇵 | https://t.me/danhiil
-  - 'JP | 8.211.174.191 | Channel id: 🇯🇵 | https://t.me/danhiil'
+  - SG | 172.237.73.233 | SG 🇸🇬 | 8D82BD | https://t.me/danhiil
+  - DE | 153.56.229.15 | [OpenRay] 🇨🇭CH-59 | https://t.me/danhiil
+  - US | 154.40.137.87 | [OpenRay] 🇺🇸US-848 | https://t.me/danhiil
+  - 'JP | 8.216.18.189 | Channel id: 🇯🇵 | https://t.me/danhiil'
+  - NL | 193.29.139.137 | 13834 | https://t.me/danhiil
+  - US | 186.244.245.117 | [OpenRay] 🌐XX-561 | https://t.me/danhiil
 - name: AUTO
   type: url-test
   proxies:
-  - JP | 158.101.158.101 | [OpenRay] 🌐XX-39 | https://t.me/danhiil
-  - DE | 57.129.113.16 | 🇹🇷 AZARBAYJB1 | https://t.me/danhiil
-  - DE | 163.123.193.7 | ProxyRift 1133 | https://t.me/danhiil
-  - US | 185.215.132.134 | 🇺🇸242400 | ⚡️Telegram = | https://t.me/danhiil
-  - ES | 194.87.23.13 | ES 🇪🇸 | 9DB7CC | https://t.me/danhiil
-  - TR | 38.17.65.235 | [OpenRay] 🇻🇪VE-8 | https://t.me/danhiil
-  - CH | 208.69.78.249 | CH 🇨🇭 | 7CA135 | https://t.me/danhiil
-  - US | 193.151.160.141 | 🇺🇸US-193.151.160.18-0184 | https://t.me/danhiil
-  - DE | 163.123.193.7 | 🇮🇪 💥Config_jo-70 | https://t.me/danhiil
-  - JP | 8.216.9.190 | JP 🇯🇵 | 2EC390 | https://t.me/danhiil
-  - US | 38.121.43.102 | [OpenRay] 🇺🇸US-385 | https://t.me/danhiil
-  - NL | 193.29.139.221 | https://t.me/danhiil
-  - US | 15.204.246.132 | برای اتصال دائمی جوین شو🫟 TelegramID ⌲Express_freevpn 🪩
-    | https://t.me/danhiil
-  - NL | 79.182.55.37 | https://t.me/danhiil
-  - US 🇺🇸 | @Raydikalx | 6F0B17
+  - 'NL | 151.241.19.36 | 🇳🇱 Join+Telegram: 🇳🇱 | https://t.me/danhiil'
+  - US | 165.231.193.58 | [OpenRay] 🇰🇿KZ-40 | https://t.me/danhiil
+  - NL | 147.45.50.220 | [OpenRay] 🇮🇱IL-1 | https://t.me/danhiil
+  - JP | 139.162.91.137 | [OpenRay] 🇯🇵JP-10 | https://t.me/danhiil
+  - JP | 158.101.158.101 | [OpenRay] 🌐XX-966 | https://t.me/danhiil
+  - GB | 38.114.120.221 | v2ray_configs_pools | https://t.me/danhiil
+  - SG | 163.128.99.186 | https://t.me/danhiil
+  - 🇬🇧GB_4_@Surfboardv2ray
+  - JP | 158.101.158.101 | [OpenRay] 🌐XX-1487 | https://t.me/danhiil
+  - US | 172.111.38.72 | تو کانال نتورلد نباشید قطع میشن | https://t.me/danhiil
+  - 'DE | 213.202.208.199 | 🇩🇪 Join+Telegram: 🇩🇪 | https://t.me/danhiil'
   - JP | 8.216.8.185 | 🇯🇵04 | ⚡Telegram = t.me | https://t.me/danhiil
-  - DE | 163.123.193.8 | FR 🇫🇷 | 0913CA | https://t.me/danhiil
-  - JP | 47.91.15.175 | 🇯🇵 | https://t.me/danhiil
-  - 'JP | 8.211.174.191 | Channel id: 🇯🇵 | https://t.me/danhiil'
+  - SG | 172.237.73.233 | SG 🇸🇬 | 8D82BD | https://t.me/danhiil
+  - DE | 153.56.229.15 | [OpenRay] 🇨🇭CH-59 | https://t.me/danhiil
+  - US | 154.40.137.87 | [OpenRay] 🇺🇸US-848 | https://t.me/danhiil
+  - 'JP | 8.216.18.189 | Channel id: 🇯🇵 | https://t.me/danhiil'
+  - NL | 193.29.139.137 | 13834 | https://t.me/danhiil
+  - US | 186.244.245.117 | [OpenRay] 🌐XX-561 | https://t.me/danhiil
   url: http://www.gstatic.com/generate_204
   interval: 300
 rules:
