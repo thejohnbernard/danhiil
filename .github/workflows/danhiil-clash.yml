@@ -1,0 +1,51 @@
+name: danhiil-clash
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: danhiil-clash
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Convert subscription to FlClash YAML
+        run: python tools/sub_to_clash.py --output output/danhiil-clash.yaml
+
+      - name: Commit only if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- output/danhiil-clash.yaml && [ -z "$(git status --porcelain -- output/danhiil-clash.yaml)" ]; then
+            echo "output/danhiil-clash.yaml unchanged; nothing to commit."
+            exit 0
+          fi
+          git add output/danhiil-clash.yaml
+          git commit -m "Update danhiil FlClash subscription"
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt); rebasing and retrying."
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+          done
+          echo "Push failed after 3 attempts." >&2
+          exit 1
